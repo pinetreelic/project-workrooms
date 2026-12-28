@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "workrooms": {
+      "command": "python3",
+      "args": [
+        "-B",
+        "-X",
+        "utf8",
+        "scripts/host_tool.py"
+      ]
+    }
+  }
+}
