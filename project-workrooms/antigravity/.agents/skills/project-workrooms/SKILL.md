@@ -1,6 +1,6 @@
 ---
 name: project-workrooms
-description: antigravity 현재 대화에서 독립 실행실을 만들어 작업을 배정하고 같은 대화에 최신 결과를 취합한다.
+description: Antigravity에서 여러 작업을 독립된 대화방에서 동시에 진행하고 결과를 한곳에 모을 때 사용합니다. 현재 대화를 전략실로 삼아 작업별 실행실을 만들고, 필요한 방에만 후속 지시를 보냅니다.
 ---
 
 
