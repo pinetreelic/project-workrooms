@@ -2,11 +2,39 @@
 
 한 대화방에서 여러 작업을 맡기고, 작업별 대화방에서 나온 결과를 원래 대화방으로 모읍니다. 발표 원고와 대본은 그대로 두고 예상 문답만 더 검토하는 식으로 사용할 수 있습니다.
 
-## 시작하기
+## Git으로 복제하기
 
-1. GitHub에서 **Code → Download ZIP**으로 내려받아 압축을 풀거나 이 저장소를 복제합니다.
-2. 아래에서 **사용할 제품 폴더 하나**를 골라 그 폴더를 프로젝트로 엽니다. 숨김 설정과 `scripts`를 함께 유지합니다. 최상위의 `project-workrooms/SKILL.md`는 기존 주소를 위한 안내입니다.
-3. 로그인하고 프로젝트에서 스킬을 선택합니다. 작업공간의 내용과 도구가 요청하는 권한을 먼저 확인합니다.
+Git이 설치된 터미널에서 처음 한 번 실행합니다. 마지막의 `workrooms`는 새로 만들 로컬 폴더 이름입니다.
+
+```sh
+git clone https://github.com/pinetreelic/project-workrooms.git workrooms
+cd workrooms
+```
+
+복제한 폴더 안에서 사용할 **제품 폴더 하나**를 프로젝트로 엽니다. 각 폴더에 숨김 설정, 스킬 지침, 실행 코드가 함께 들어 있습니다. `project-workrooms/SKILL.md`는 제품별 안내입니다.
+
+```text
+workrooms/
+├── README.md
+├── check_clone.py
+└── project-workrooms/
+    ├── SKILL.md
+    ├── codex/          .agents/ + .codex/ + scripts/
+    ├── antigravity/    .agents/ + scripts/
+    └── claude-code/    .claude/ + .mcp.json + scripts/
+```
+
+## Codex 앱에서 시작하기
+
+1. Codex에서 **폴더 열기**로 `workrooms/project-workrooms/codex`를 엽니다. 폴더 내용과 요청 권한을 확인한 뒤 신뢰할 수 있는 프로젝트일 때만 승인합니다.
+2. 대화 입력창에서 `$project-workrooms`를 선택합니다. 목록에 없으면 현재 프로젝트의 `.agents/skills/project-workrooms/SKILL.md`를 읽고 따르도록 요청합니다.
+3. 예를 들어 아래 요청을 보냅니다. 두 실행실의 링크를 열어 각 답변이 전략실에 모인 결과와 일치하는지 확인합니다.
+
+> $project-workrooms 가상의 학회 발표를 준비해 주세요. 주제는 손목 진동으로 방향을 알려 주는 밴드입니다. 실행실 A는 영어 발표 제목 3개, 실행실 B는 영어 예상 질문 2개를 동시에 작성하고 이 대화에 결과와 방별 링크를 모아 주세요.
+
+## 제품별 실행 위치
+
+아래 경로는 복제한 `workrooms` 폴더 기준입니다. 각 제품에 로그인하고 해당 폴더에서 시작합니다.
 
 | 환경 | 열 폴더 | 호출어와 준비 사항 |
 |---|---|---|
@@ -15,6 +43,20 @@
 | Claude Code 시험용 | [claude-code](project-workrooms/claude-code/) | `/project-workrooms` · 로그인된 `claude`와 프로젝트의 `.mcp.json`을 사용합니다. |
 
 명령줄 방식은 `python3`로 실행되는 Python 3.9 이상과 각 제품의 실행 파일이 필요합니다. 프로젝트의 `workrooms/run_current` 도구는 요청을 받아 같은 제품의 독립 세션을 엽니다. Codex 앱은 앱의 대화 관리 기능을 우선 사용합니다. 명령줄에서 선택한 모델을 지원하지 않으면 해당 모델을 지원하는 앱에서 확인합니다.
+
+Antigravity CLI는 `cd project-workrooms/antigravity` 후 `agy`, Claude Code는 `cd project-workrooms/claude-code` 후 `claude`로 시작합니다. 프로젝트 도구가 표시되지 않으면 작업 폴더와 프로젝트 신뢰·승인 상태를 확인합니다.
+
+## 복제 상태 확인 및 업데이트
+
+선택 사항입니다. 복제한 `workrooms` 폴더에서 Python 3.9 이상으로 아래 명령을 실행합니다. 표준 라이브러리만 사용합니다.
+
+```sh
+python3 check_clone.py
+```
+
+세 제품이 각각 `OK`이면 스킬 이름과 설정의 실행 명령을 확인하고 로컬 도구에서 `run_current` 목록을 읽은 것입니다. 이 점검은 모델을 호출하거나 실행실을 만들지 않습니다. 앱의 스킬 인식과 계정 권한은 실제 제품에서 확인합니다.
+
+이미 복제했다면 같은 저장소에서 `git status --short`로 수정 사항을 확인한 뒤 `git pull --ff-only`로 업데이트합니다. 로컬 변경과 충돌하면 변경 사항을 먼저 보존합니다.
 
 ## 한 번에 시험하기
 
