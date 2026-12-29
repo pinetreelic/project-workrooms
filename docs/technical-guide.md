@@ -33,7 +33,7 @@ python3 check_clone.py
 | 복제본 · Clone | `check_clone.py`의 `OK` 세 줄은 스킬 이름, 실행 명령, 로컬 도구 목록을 확인한 결과입니다. 모델 호출은 없습니다. / Three `OK` lines verify skill names, launch commands and local tool listings without model calls. |
 | Codex CLI | 제품 폴더에서 `codex mcp get workrooms`로 서버 등록을 확인합니다. / Run `codex mcp get workrooms` in the Codex folder to check server registration. |
 | 실제 실행 · Live run | 두 방의 ID가 서로 다르고, 한 방에만 후속 지시를 보내면 그 ID에만 답변이 추가됩니다. / Open two chats with distinct IDs. A follow-up to one should add a reply only there. |
-| 모의 시험 · Offline tests | 저장소 최상위에서 `python3 -B tests/test_scaling.py`로 세 제품을 점검합니다. / Run `python3 -B tests/test_scaling.py` at the repository root to test all three packages. |
+| 모의 시험 · Offline tests | 저장소 최상위에서 `python3 -B -m unittest discover`로 세 제품을 점검합니다. / Run `python3 -B -m unittest discover` at the repository root to test all three packages. |
 
 ## 3. 실행 범위 · Runtime
 
@@ -43,11 +43,11 @@ The local MCP tool `workrooms/run_current` calls the product’s CLI and saves p
 
 - **동시 실행** — MCP 환경 변수 `WORKROOMS_MAX_WORKERS`에 양의 정수를 지정합니다. 기본값은 CPU 수와 4 중 작은 값이며 CPU 수를 모르면 1입니다. 앞 단계가 끝나면 후속 작업을 시작합니다.
 - **입력 한도** — 요청문 12,000자, 직렬화한 작업 계획 48,000자입니다. 제품별 시간·사용량 제한도 적용됩니다. 승인 절차는 요금을 차단하지 않습니다.
-- **중단 조건** — 실패하거나 응답이 불확실하면 다음 묶음을 시작하지 않습니다. 예산 계산 불일치는 한 번 재검산합니다. 같은 방에서 공백을 제외한 답변이 세 번 연속 같으면 남은 작업을 멈춥니다. 의미가 같아도 문구가 다르면 감지하지 않습니다.
+- **중단 조건** — 실패하거나 응답이 불확실하면 다음 묶음을 시작하지 않습니다. 같은 방에서 공백을 제외한 답변이 세 번 연속 같으면 남은 작업을 멈춥니다. 의미가 같아도 문구가 다르면 감지하지 않습니다.
 
 - **Concurrency** — Set `WORKROOMS_MAX_WORKERS` to a positive integer in the MCP process environment. The default is the smaller of four and the CPU count, or one if unknown. Follow-ups wait for the preceding stage.
 - **Limits** — Request text allows 12,000 characters and the serialized task plan allows 48,000. Host timeouts and quotas apply. Approval prompts do not cap spending.
-- **Stops** — A failed or uncertain batch stops later batches. A budget mismatch allows one correction. Three consecutive identical text replies in one room halt pending work. Comparison ignores whitespace but does not detect paraphrases.
+- **Stops** — A failed or uncertain batch stops later batches. Three consecutive identical text replies in one room halt pending work. Comparison ignores whitespace but does not detect paraphrases.
 
 ## 4. 문제 해결과 업데이트 · Troubleshooting and updates
 

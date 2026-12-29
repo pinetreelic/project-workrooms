@@ -30,7 +30,18 @@ $skill-installer Install the skill from https://github.com/pinetreelic/project-w
 
 Select `$project-workrooms` in a new or existing chat. If it doesn’t appear, restart Codex.
 
-### Clone with Git
+The installer copies the skill instructions only. If your Codex app can create, read and message chats, no additional setup is needed.
+
+**Try it** with the request below. Look for two distinct chat links and both replies in the original chat.
+
+```text
+$project-workrooms
+Plan a calendar app. Have room A suggest core features and room B outline the home screen in parallel.
+```
+
+<details>
+<summary>Clone with Git</summary>
+
 
 ```sh
 git clone https://github.com/pinetreelic/project-workrooms.git workrooms
@@ -38,6 +49,8 @@ cd workrooms/project-workrooms/codex
 ```
 
 Open `workrooms/project-workrooms/codex` in Codex and reference [SKILL.md](project-workrooms/codex/.agents/skills/project-workrooms/SKILL.md) in your request.
+
+</details>
 
 ## 3. Using the skill
 
@@ -68,7 +81,7 @@ The strategy room passes B’s findings to the existing C chat and collects the 
 | Product planning | Market research, feature comparisons, pricing |
 | Research | Literature review, study design, analysis plans, paper structure |
 | Writing | Source notes, drafting, fact-checking, editing |
-| Proposals | Requirements, strategy, costs, submission checklist |
+| Proposals | Requirements, strategy, timeline, submission checklist |
 | Education | Curriculum, lesson materials, exercises |
 | Marketing | Audiences, content planning, ad copy, analytics |
 
@@ -86,3 +99,5 @@ You can ask for four workrooms and have them run two at a time. The strategy roo
 ## 6. Technical resources
 
 [Examples](docs/examples.md) · [CLI setup and checks](docs/technical-guide.md) · [Codex](project-workrooms/codex/.agents/skills/project-workrooms/SKILL.md) · [Antigravity](project-workrooms/antigravity/.agents/skills/project-workrooms/SKILL.md) · [Claude Code](project-workrooms/claude-code/.claude/skills/project-workrooms/SKILL.md)
+
+[Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

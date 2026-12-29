@@ -1,3 +1,4 @@
+# Generated from src/runtime/portable.py by tools/sync_packages.py.
 """File and console support shared by the skill's Python entry points."""
 import os
 import re

@@ -31,7 +31,18 @@ https://github.com/pinetreelic/project-workrooms/tree/main/project-workrooms/cod
 
 설치 후 새 대화나 기존 대화에서 `$project-workrooms`를 선택합니다. 목록에 보이지 않으면 Codex를 다시 시작합니다.
 
-### Git으로 복제해 사용하기
+설치 도구는 스킬 지침만 복사합니다. Codex 앱에서 대화방을 만들고 읽고 메시지를 보낼 수 있으면 별도 설정 없이 시작할 수 있습니다.
+
+**첫 실행**에서 아래 요청을 보내세요. 서로 다른 실행실 두 곳의 링크와 답변이 이 대화에 모이는지 확인합니다.
+
+```text
+$project-workrooms
+일정 관리 앱의 핵심 기능은 실행실 A에서, 첫 화면 구성은 실행실 B에서 동시에 제안해 줘.
+```
+
+<details>
+<summary>Git으로 복제해 사용하기</summary>
+
 
 ```sh
 git clone https://github.com/pinetreelic/project-workrooms.git workrooms
@@ -39,6 +50,8 @@ cd workrooms/project-workrooms/codex
 ```
 
 Codex에서 `workrooms/project-workrooms/codex` 폴더를 열고 [SKILL.md](project-workrooms/codex/.agents/skills/project-workrooms/SKILL.md)를 지정합니다.
+
+</details>
 
 ## 3. 사용 방법
 
@@ -69,7 +82,7 @@ B의 결과를 C에 반영하려면 전략실에서 이렇게 요청합니다.
 | 제품 기획 | 시장 조사, 경쟁 제품 비교, 가격 정책 검토 |
 | 학술 연구 | 선행연구 검토, 연구 설계, 분석 계획, 논문 구성 |
 | 문서 작성 | 자료 정리, 집필, 사실 확인, 교정 |
-| 사업 제안 | 공고 분석, 제안 전략, 예산 산출, 제출 요건 검토 |
+| 사업 제안 | 공고 분석, 제안 전략, 추진 일정, 제출 요건 검토 |
 | 교육 | 교육과정 설계, 교재 작성, 실습 설계 |
 | 마케팅 | 고객 분석, 콘텐츠 기획, 광고 문구, 성과 분석 |
 
@@ -87,3 +100,5 @@ B의 결과를 C에 반영하려면 전략실에서 이렇게 요청합니다.
 ## 6. 기술 문서
 
 [활용 예시](docs/examples.md) · [CLI 설정과 검증](docs/technical-guide.md) · [Codex](project-workrooms/codex/.agents/skills/project-workrooms/SKILL.md) · [Antigravity](project-workrooms/antigravity/.agents/skills/project-workrooms/SKILL.md) · [Claude Code](project-workrooms/claude-code/.claude/skills/project-workrooms/SKILL.md)
+
+[기여 방법](CONTRIBUTING.md) · [MIT 라이선스](LICENSE)

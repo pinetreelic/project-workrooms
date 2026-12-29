@@ -1,4 +1,5 @@
-"""Run each standalone package in its own process, with no real service calls."""
+"""Run each standalone package with isolated imports, with no real service calls."""
+import importlib
 import json
 import os
 from pathlib import Path
@@ -9,22 +10,27 @@ import threading
 import time
 import unittest
 
-if __name__ != "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "project-workrooms/codex/scripts"))
-    import host_tool as host
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class Scaling(unittest.TestCase):
+def load_package(product):
+    folder = ROOT / "project-workrooms" / product / "scripts"
+    with patch.object(sys, "path", [str(folder), *sys.path]), patch.dict(sys.modules):
+        for name in ("host_tool", "adapters", "portable", "strategy", "workrooms"):
+            sys.modules.pop(name, None)
+        return importlib.import_module("host_tool")
+
+
+class Scaling:
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.enter(patch.object(host.Path, "cwd", return_value=Path(tmp.name)))
+        self.enter(patch.object(self.host.Path, "cwd", return_value=Path(tmp.name)))
         self.enter(patch.dict(os.environ, WORKROOMS_MAX_WORKERS="2"))
-        self.enter(patch.object(host, "check_access", return_value="list_ok"))
-        self.enter(patch.dict(host.ADAPTERS, {host.PLATFORM: lambda: self}))
+        self.enter(patch.object(self.host, "check_access", return_value="list_ok"))
+        self.enter(patch.dict(self.host.ADAPTERS, {self.host.PLATFORM: lambda: self}))
         self.calls = []
         self.lock = threading.Lock()
         self.active = self.peak = 0
@@ -52,7 +58,7 @@ class Scaling(unittest.TestCase):
 
     def run_plan(self, counts, text="test"):
         tasks = {k: [dict(instruction=f"{k}-{i}") for i in range(n)] for k,n in counts.items()}
-        return host.dispatch(dict(origin="00000000-0000-4000-8000-000000000001",
+        return self.host.dispatch(dict(origin="00000000-0000-4000-8000-000000000001",
                                   text=text, tasks_json=json.dumps(tasks)))
 
     def test_parallel_and_resume(self):
@@ -91,11 +97,32 @@ class Scaling(unittest.TestCase):
         self.assertEqual(self.run_plan(dict.fromkeys("ABCDE", 1))["status"], "review")
         self.assertEqual(self.peak, 5)
 
-    def test_budget_stops_after_one_correction(self):
-        self.reply = "- 인원: 10\n- 총액: 0\n- 잔액: 0\n- 잔여 좌석: 0"
-        result = self.run_plan({}, "예산 100만원, 10명, 1인당 1000원, A 15석 5만원")
-        self.assertEqual(result["status"], "blocked")
-        self.assertEqual(self.calls, [("room-A", None), ("room-A", "room-A")])
+    def test_mcp_input_errors(self):
+        args = dict(origin="00000000-0000-4000-8000-000000000001", text="private-example")
+        cases = [(dict(args, origin="bad"), "UUID"), (dict(args, tasks_json="{}"), "room"),
+                 (dict(args, tasks_json="{"), "valid JSON")]
+        requests = [dict(id=i, method="tools/call", params=dict(name="run_current", arguments=a))
+                    for i, (a, _) in enumerate(cases)]
+        proc = subprocess.run([sys.executable, "-B", self.host.__file__],
+                              input="".join(json.dumps(r) + "\n" for r in requests),
+                              text=True, capture_output=True, check=True, timeout=10)
+        self.assertNotIn(args["text"], proc.stdout)
+        replies = proc.stdout.splitlines()
+        self.assertEqual(len(replies), len(cases))
+        for line, (_, hint) in zip(replies, cases):
+            result = json.loads(line)["result"]
+            self.assertTrue(result["isError"])
+            self.assertIn(hint, result["content"][0]["text"])
+
+    def test_plain_text(self):
+        self.reply = "First line\nSecond line"
+        result = self.run_plan({"A": 1}, "Review the interface")
+        self.assertEqual(result["rooms"]["A"]["latest"]["result"], self.reply)
+
+    def test_implicit_plan(self):
+        result = self.host.dispatch(dict(origin="00000000-0000-4000-8000-000000000001",
+                                         text="실행실 A에서는 설계 B에서는 검토"))
+        self.assertEqual(set(result["rooms"]), {"A", "B"})
 
     def test_worker_setting(self):
         os.environ["WORKROOMS_MAX_WORKERS"] = "0"
@@ -107,20 +134,24 @@ class Scaling(unittest.TestCase):
     def test_explicit_plan(self):
         result = self.run_plan({"A": 2, "B": 1}, "실행실 A에서는 검토 B에서는 작성")
         self.assertEqual(result["rooms"]["A"]["latest"]["revision"], 2)
-        self.assertEqual(list(host.named_tasks("실행실 A에서는 API에서 검토 B에서는 작성")), ["A","B"])
+        self.assertEqual(list(self.host.named_tasks("실행실 A에서는 API에서 검토 B에서는 작성")), ["A","B"])
 
     def test_parsers(self):
         names = ["A","B","C","D","E","AA"]
-        self.assertEqual(list(host.named_tasks(" ".join("실행실 "+k+"에서는 검토" for k in names))), names)
-        venues = "예산 100만원, 10명, 1인당 1000원, " + ", ".join(k+" 15석 5만원" for k in names)
-        self.assertEqual(list(host.venue_tasks(venues)), names)
+        self.assertEqual(list(self.host.named_tasks(" ".join("실행실 "+k+"에서는 검토" for k in names))), names)
+
+
+class TestCodex(Scaling, unittest.TestCase):
+    host = load_package("codex")
+
+
+class TestAntigravity(Scaling, unittest.TestCase):
+    host = load_package("antigravity")
+
+
+class TestClaudeCode(Scaling, unittest.TestCase):
+    host = load_package("claude-code")
+
 
 if __name__ == "__main__":
-    if len(sys.argv) == 1:
-        for folder in sorted((ROOT / "project-workrooms").glob("*/scripts")):
-            print(folder.parent.name, flush=True)
-            subprocess.run([sys.executable, "-B", __file__, str(folder)], check=True)
-    else:
-        sys.path.insert(0, sys.argv.pop())
-        import host_tool as host
-        unittest.main()
+    unittest.main()

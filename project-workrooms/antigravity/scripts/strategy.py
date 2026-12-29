@@ -1,3 +1,4 @@
+# Generated from src/runtime/strategy.py by tools/sync_packages.py.
 import re
 
 def named_tasks(text):
@@ -11,5 +12,3 @@ def named_tasks(text):
         return None
     return {key: [dict(instruction=f"당신은 실행실 {key}입니다. 공동 요청 중 {key}에 배정된 부분만 답하세요. "
                        "다른 실행실의 답변 취합은 전략실이 처리합니다.\n"+text)] for key in names}
-
-
