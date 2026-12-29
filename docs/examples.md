@@ -2,10 +2,6 @@
 
 [English](../README.md) · [한국어](../README.ko.md) · [Setup · 설정](technical-guide.md)
 
-Adapt these prompts to your project. Add the topic and any material the workrooms should use.
-
-프로젝트에 맞게 주제와 참고 자료를 덧붙여 사용하세요.
-
 ## Research · 연구
 
 > $project-workrooms Review the proposed research topic. Have A summarize prior work, B compare research methods and C identify limitations.
