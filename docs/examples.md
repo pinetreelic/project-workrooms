@@ -1,21 +1,31 @@
-# Examples · 활용 예시
+# 활용 예시 · Examples
 
-[English](../README.md) · [한국어](../README.ko.md) · [Setup · 설정](technical-guide.md)
+[한국어](../README.ko.md) · [English](../README.md) · [CLI](technical-guide.md)
 
-## Research · 연구
+Codex · `$project-workrooms` · Antigravity / Claude Code · `/project-workrooms`
 
-> $project-workrooms Review the proposed research topic. Have A summarize prior work, B compare research methods and C identify limitations.
+## 병렬 작업 · Parallel tasks
 
-> $project-workrooms 연구 주제를 바탕으로 A는 선행연구 정리, B는 연구 방법 비교, C는 연구의 한계 검토를 맡아 줘.
+> 첨부한 논문에서 A는 주요 결과를, B는 연구 방법의 한계를 정리해 줘.
 
-## Product planning · 제품 기획
+> Have A summarize the attached papers’ findings and B identify limits in their methods.
 
-> $project-workrooms Have A identify user needs, B compare existing products and C propose core features. Once A and B finish, ask C to revisit the priorities using their findings.
+## 작업 간 연계 · Handoff
 
-> $project-workrooms A는 사용자 요구 분석, B는 기존 제품 비교, C는 핵심 기능 기획을 맡아 줘. A와 B의 결과가 나오면 C에서 기능의 우선순위를 다시 검토해 줘.
+> A는 사용자 요구를, B는 경쟁 제품을 분석해 줘. 두 결과를 C에 전달해 기능의 우선순위를 정해 줘.
 
-## Writing · 문서 작성
+> Have A analyze user needs and B compare competitors. Pass both results to C to prioritize features.
 
-> $project-workrooms Have A review the structure of this draft, B check the evidence and C suggest clearer wording.
+## 개별 후속 지시 · Targeted follow-up
 
-> $project-workrooms 이 문서를 읽고 A는 전체 구성, B는 주장의 근거, C는 문장 표현을 각각 검토해 줘.
+**최초 요청 · Initial request**
+
+> A는 보고서 구조를, B는 주장의 근거를 검토해 줘.
+
+> Have A review the report’s structure and B check its evidence.
+
+**후속 요청 · Follow-up**
+
+> B에서 근거가 부족한 주장마다 필요한 자료를 적어 줘.
+
+> Ask B to list the evidence needed for each unsupported claim.
