@@ -89,10 +89,12 @@ The strategy room passes B’s findings to the existing C chat and collects the 
 
 | Environment | What we checked |
 | --- | --- |
-| Codex app on macOS | Parallel tasks, collected replies and follow-ups using a direct skill file reference. The installer was tested for file copying only. |
+| Codex app on macOS | After installation, a new chat ran A and B in parallel, collected both replies automatically and sent a follow-up only to the original B. |
 | Antigravity CLI | Separate sessions and result collection with the local tool enabled |
 | Claude Code | Simulated workflow only |
 | Windows and Antigravity desktop | No end-to-end test |
+
+The test used no project files or additional MCP setup. The account’s existing chat management rules automatically pinned the new chats.
 
 You can ask for four workrooms and have them run two at a time. The strategy room and its workrooms all run within the same product.
 
