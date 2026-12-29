@@ -140,8 +140,25 @@ def recover(state, plan, evidence):
     room["history"].append(obj)
 
 
+def worker_count():
+    """Bound active sessions independently of plan size."""
+    default = min(4, os.cpu_count() or 1)
+    value = int(os.environ.get("WORKROOMS_MAX_WORKERS", default))
+    require(value > 0, "WORKROOMS_MAX_WORKERS must be positive")
+    return value
+
+
+def stalled(history, result):
+    # Compare prose, never per-turn markers or validated budget fields.
+    if len(history) < 2 or not isinstance(result, str):
+        return False
+    return all(isinstance(old["result"], str) and
+               old["result"].split() == result.split() for old in history[-2:])
+
+
 def execute(plan, directory, adapter, timeout, evidence=None):
     validate(plan)
+    workers = worker_count()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     with exclusive_lock(directory / "lock"):
         path = directory / "state.json"
@@ -161,6 +178,8 @@ def execute(plan, directory, adapter, timeout, evidence=None):
             recover(state, plan, evidence)
         save(path, state)
         for version in range(max(map(len, plan["tasks"].values()))):
+            if any(r.get("status") in ("uncertain", "blocked") for r in rooms.values()):
+                break
             if version and any(len(rooms[k]["history"]) < min(version,len(ts)) for k,ts in plan["tasks"].items()):
                 break
             keys = [k for k, turns in plan["tasks"].items() if version < len(turns)]
@@ -170,57 +189,69 @@ def execute(plan, directory, adapter, timeout, evidence=None):
                 if not ready:
                     break
                 adapter.executable()
-                with ThreadPoolExecutor(max_workers=4) as pool:
-                    futures = {}
-                    for key in ready:
-                        room = rooms[key]
-                        correcting = room.get("status") == "correct"
-                        token = secrets.token_hex(12)
-                        prompt = instruction(plan, key, version, token, correcting)
-                        workspace = directory / ("room-" + key)
-                        workspace.mkdir(mode=0o700, exist_ok=True)
-                        room.update(status="running", receipt=token, revision=version + 1,
-                                    correction=correcting)
-                        save(path, state)
-                        job = pool.submit(adapter.turn, prompt, room.get("id"), workspace, timeout)
-                        futures[job] = key
-                    for job in as_completed(futures):
-                        key = futures[job]
-                        room = rooms[key]
-                        try:
-                            session, raw = job.result()
-                            identifier(session)
-                            require(session != plan["origin"] and session == room.get("id", session),
-                                    "invalid session association")
-                            for other_key, other in rooms.items():
-                                if key != other_key and other.get("id") == session:
-                                    other.update(status="uncertain", error="duplicate session")
-                                    raise ProtocolError("duplicate session")
-                            room["id"] = session
-                            turn = plan["tasks"][key][version]
-                            obj = response_record(raw, key, version, room["receipt"], turn)
-                            require(all(obj["marker"] != old["marker"] for r in rooms.values()
-                                        for old in r["history"]), "reused marker")
-                            result = obj["result"]
-                            if "budget" in turn:
-                                if encode(result) != encode(expected(turn["budget"])):
-                                    room["mismatch"] = result
-                                    room["status"] = "blocked" if room["correction"] else "correct"
-                                    room["error"] = "budget mismatch"
+                for start in range(0, len(ready), workers):
+                    batch = ready[start:start + workers]
+                    with ThreadPoolExecutor(max_workers=len(batch)) as pool:
+                        futures = {}
+                        for key in batch:
+                            room = rooms[key]
+                            correcting = room.get("status") == "correct"
+                            token = secrets.token_hex(12)
+                            prompt = instruction(plan, key, version, token, correcting)
+                            workspace = directory / ("room-" + key)
+                            workspace.mkdir(mode=0o700, exist_ok=True)
+                            room.update(status="running", receipt=token, revision=version + 1,
+                                        correction=correcting)
+                            save(path, state)
+                            job = pool.submit(adapter.turn, prompt, room.get("id"), workspace, timeout)
+                            futures[job] = key
+                        for job in as_completed(futures):
+                            key = futures[job]
+                            room = rooms[key]
+                            try:
+                                session, raw = job.result()
+                                identifier(session)
+                                require(session != plan["origin"] and session == room.get("id", session),
+                                        "invalid session association")
+                                for other_key, other in rooms.items():
+                                    if key != other_key and other.get("id") == session:
+                                        other.update(status="uncertain", error="duplicate session")
+                                        raise ProtocolError("duplicate session")
+                                room["id"] = session
+                                turn = plan["tasks"][key][version]
+                                obj = response_record(raw, key, version, room["receipt"], turn)
+                                require(all(obj["marker"] != old["marker"] for r in rooms.values()
+                                            for old in r["history"]), "reused marker")
+                                result = obj["result"]
+                                if "budget" in turn:
+                                    if encode(result) != encode(expected(turn["budget"])):
+                                        room["mismatch"] = result
+                                        room["status"] = "blocked" if room["correction"] else "correct"
+                                        room["error"] = "budget mismatch"
+                                        save(path, state)
+                                        continue
+                                else:
+                                    require(isinstance(result, str) and result.strip(), "empty text")
+                                no_progress = stalled(room["history"], result)
+                                room["history"].append(obj)
+                                if no_progress and version + 1 < len(plan["tasks"][key]):
+                                    room.update(status="blocked", error="no progress: three identical replies")
                                     save(path, state)
                                     continue
-                            else:
-                                require(isinstance(result, str) and result.strip(), "empty text")
-                            room["history"].append(obj)
-                            room.pop("error", None)
-                            room["status"] = "done"
-                        except (ValueError, OSError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
-                            reason = str(exc) if isinstance(exc, ProtocolError) else type(exc).__name__
-                            room.update(status="uncertain", error=reason)
-                        save(path, state)
+                                room.pop("error", None)
+                                room["status"] = "done"
+                            except (ValueError, OSError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
+                                reason = str(exc) if isinstance(exc, ProtocolError) else type(exc).__name__
+                                room.update(status="uncertain", error=reason)
+                            save(path, state)
+                    # Never queue more sessions after a failed batch.
+                    if any(rooms[k].get("status") in ("uncertain", "blocked") for k in keys):
+                        break
+                if any(rooms[k].get("status") in ("uncertain", "blocked") for k in keys):
+                    break
             if any(len(rooms[k]["history"]) <= version or rooms[k]["status"] != "done" for k in keys):
                 break
-        complete = all(r["status"] == "done" and len(r["history"]) == len(plan["tasks"][k])
+        complete = all(r.get("status") == "done" and len(r["history"]) == len(plan["tasks"][k])
                        for k, r in rooms.items())
         report = {"origin": plan["origin"], "request": plan["request"], "platform": plan["platform"],
                   "status": "review" if complete else "blocked", "rooms": {}}
@@ -228,6 +259,8 @@ def execute(plan, directory, adapter, timeout, evidence=None):
             finished = len(room["history"]) == len(plan["tasks"][key]) and room["status"] == "done"
             report["rooms"][key] = {"id": room.get("id"), "status": "review" if finished else
                                     room.get("error", "waiting"), "latest": room["history"][-1] if finished else None}
+            if not finished and room["history"]:
+                report["rooms"][key]["last_observed"] = room["history"][-1]
         save(directory / "report.json", report)
         return report
 

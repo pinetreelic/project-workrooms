@@ -9,7 +9,7 @@ import uuid
 from portable import utf8_console
 from strategy import named_tasks
 from venue import venue_tasks
-from workrooms import ADAPTERS, check_access, encode, execute, require, save, validate
+from workrooms import ADAPTERS, check_access, encode, execute, require, save, validate, worker_count
 
 PLATFORM, = ADAPTERS
 TOOL = {
@@ -31,11 +31,12 @@ def dispatch(args):
     origin = str(uuid.UUID(args["origin"]))
     text = args["text"].strip()
     require(0 < len(text) <= 12000, "invalid text")
-    tasks = venue_tasks(text) or named_tasks(text) or json.loads(args.get("tasks_json", "{}"))
+    tasks = venue_tasks(text) or (json.loads(args["tasks_json"]) if "tasks_json" in args
+                                  else named_tasks(text) or {})
     key = "request-" + hashlib.sha256(text.encode()).hexdigest()[:16]
     plan = dict(origin=origin, platform=PLATFORM, tasks=tasks, request=key)
     validate(plan)
-    require(len(tasks) <= 4 and sum(map(len, tasks.values())) <= 8 and len(encode(tasks)) <= 48000, "limit")
+    require(len(encode(tasks)) <= 48000, "limit")
     root = Path.cwd() / ".workroom-data" / origin / key
     adapter = ADAPTERS[PLATFORM]()
     if (root / "report.json").exists():
@@ -43,6 +44,7 @@ def dispatch(args):
         return json.loads((root / "report.json").read_text(encoding="utf-8"))
     access = check_access(PLATFORM, adapter.executable())
     require(access in ("list_ok", "unchecked"), "session access")
+    worker_count()  # Reject invalid concurrency before reserving a request.
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
     save(root / "plan.json", plan)
     return execute(plan, root, adapter, 150)
